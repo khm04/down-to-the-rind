@@ -1,0 +1,11 @@
+# One-click room server on Render's free plan
+services:
+  - type: web
+    name: rind-rooms
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /

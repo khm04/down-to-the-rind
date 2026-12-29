@@ -1,0 +1,15 @@
+// node test.js: starts the server and plays host and friends against it with Node's own WebSocket client
+const { spawn } = require('child_process'), assert = require('assert'); const P = 18787, U = 'ws://127.0.0.1:' + P;
+const srv = spawn(process.execPath, [__dirname + '/server.js'], { env: { ...process.env, PORT: P, HOLD: 700 }, stdio: ['ignore', 'pipe', 'inherit'] }); const wait = ms => new Promise(r => setTimeout(r, ms));
+function open(path) { const w = new WebSocket(U + path); w.binaryType = 'arraybuffer'; const q = [], wants = []; w.closed = new Promise(r => w.onclose = r); w.onmessage = e => wants.length ? wants.shift()(e.data) : q.push(e.data); w.next = () => q.length ? Promise.resolve(q.shift()) : new Promise((r, j) => { wants.push(r); setTimeout(() => j(new Error('no message on ' + path)), 4000); }); return w; }
+async function pair(h, code) { const g = open('/join?v=1&c=' + code), tk = (await h.next()).split(' ')[1], t = open('/take?t=' + tk); assert.equal(await g.next(), 'ok'); return [g, t]; }
+(async () => {
+  await new Promise(r => srv.stdout.once('data', r)); const h = open('/host?v=1'), [, code, key] = (await h.next()).split(' '); assert.match(code, /^[A-Z]{5}$/);
+  const [g, t] = await pair(h, code.toLowerCase()); for (const n of [0, 1, 125, 126, 65535, 65536, 900000, 3000000]) { const b = new Uint8Array(n).map((_, i) => i * 7 + n); g.send(b); assert.deepEqual(Buffer.from(await t.next()), Buffer.from(b)); t.send(b); assert.deepEqual(Buffer.from(await g.next()), Buffer.from(b)); }
+  for (let i = 0; i < 3000; i++) g.send(new Uint8Array([i & 255, i >> 8])); for (let i = 0; i < 3000; i++) { const b = new Uint8Array(await t.next()); assert.equal(b[0] | b[1] << 8, i); } console.log('messages arrive whole and in order');
+  const a = await pair(h, code), b = await pair(h, code); const no = open('/join?v=1&c=' + code); assert.equal(await no.next(), 'full'); console.log('a fifth player is turned away');
+  assert.equal(await open('/join?v=1&c=QQQQQ').next(), 'none'); assert.equal(await open('/join?v=2&c=' + code).next(), 'old'); assert.equal(await open('/take?t=nope').next(), 'none');
+  g.close(); await t.closed; a[1].close(); await a[0].closed; console.log('either side leaving closes the other');
+  h.close(); await wait(200); const h2 = open('/host?v=1&code=' + code + '&key=' + key); assert.equal((await h2.next()).split(' ')[1], code); await pair(h2, code); const thief = open('/host?v=1&code=' + code + '&key=bad'); assert.notEqual((await thief.next()).split(' ')[1], code); console.log('a dropped host gets the same code back, a stranger does not');
+  h2.close(); await wait(1100); assert.equal(await open('/join?v=1&c=' + code).next(), 'none'); const s = []; for (let i = 0; i < 22; i++) s.push(await open('/join?v=1&c=ZZZZZ').next()); assert.equal(s.at(-1), 'slow'); console.log('old rooms close, code guessing is blocked'); console.log('ALL PASS');
+})().then(() => { srv.kill(); process.exit(0); }, e => { console.error('FAIL', e); srv.kill(); process.exit(1); });
