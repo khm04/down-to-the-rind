@@ -1,10 +1,11 @@
 // Room server for Down to the Rind. The host's game is still the referee; this only passes messages along,
 // so nobody has to open a port. No packages needed: `node server.js`.
-//   /host?v=1[&code=ABCDE&key=...]  host's control line. Gets "code ABCDE key", then "guest <token>" per friend
-//   /join?v=1&c=ABCDE               a friend. Gets "ok" once the host has picked up, then game messages flow
+//   /host?v=2[&code=ABCDE&key=...]  host's control line. Gets "code ABCDE key", then "guest <token>" per friend
+//   /join?v=2&c=ABCDE               a friend. Gets "ok" once the host has picked up, then game messages flow
 //   /take?t=token                   the host's line to that friend
+// v is Net.Ver in the game. Every version in VERS works, but a room only takes friends with the host's version.
 const http = require('http'), crypto = require('crypto');
-const PORT = process.env.PORT || 8787, MAX = 4 << 20, QUEUE = 8 << 20, ROOMS = 300, GUESTS = 3, HOLD = +process.env.HOLD || 120000;
+const VERS = ['1', '2'], PORT = process.env.PORT || 8787, MAX = 4 << 20, QUEUE = 8 << 20, ROOMS = 300, GUESTS = 3, HOLD = +process.env.HOLD || 120000;
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', rooms = new Map(), waiting = new Map(), tries = new Map();
 const id = n => crypto.randomBytes(n).toString('hex');
 function newCode() { let c; do { c = Array.from({ length: 5 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); } while (rooms.has(c)); return c; }
@@ -42,17 +43,17 @@ const all = new Set();
 
 function host(line, q) {
   let r = rooms.get(q.get('code')); if (r && r.key === q.get('key')) { clearTimeout(r.gone); const old = r.line; r.line = line; if (old) old.end(); } // the same host, back after a dropped line
-  else { if (rooms.size >= ROOMS) return line.end('busy'); r = { code: newCode(), key: id(12), line, guests: new Set() }; rooms.set(r.code, r); }
+  else { if (rooms.size >= ROOMS) return line.end('busy'); r = { code: newCode(), key: id(12), v: q.get('v'), line, guests: new Set() }; rooms.set(r.code, r); }
   line.on.close = () => { if (r.line !== line) return; r.line = null; r.gone = setTimeout(() => rooms.delete(r.code), HOLD); };
   line.on.msg = (d, t) => { if (t && d.toString() === 'close') { rooms.delete(r.code); r.line = null; line.end(); } }; line.say('code ' + r.code + ' ' + r.key);
 }
 function join(line, q, ip) {
   const t = tries.get(ip) || { n: 0 }; if (t.n >= 20) return line.end('slow'); const r = rooms.get((q.get('c') || '').toUpperCase());
-  if (!r || !r.line) { t.n++; tries.set(ip, t); return line.end('none'); } if (r.guests.size >= GUESTS) return line.end('full');
+  if (!r || !r.line) { t.n++; tries.set(ip, t); return line.end('none'); } if (r.v !== q.get('v')) return line.end('old'); if (r.guests.size >= GUESTS) return line.end('full');
   const token = id(12), w = { line, room: r }; r.guests.add(line); waiting.set(token, w); w.timer = setTimeout(() => { if (waiting.delete(token)) line.end('none'); }, 10000);
   line.on.close = () => { r.guests.delete(line); clearTimeout(w.timer); waiting.delete(token); }; r.line.say('guest ' + token);
 }
-/// Passes game messages on, minus repeats, because the free plan counts every byte sent. It knows these three from Net.cs (v=1):
+/// Passes game messages on, minus repeats, because the free plan counts every byte sent. It knows these three from Net.cs (the same in v=1 and v=2):
 /// 3 State and 5 Foes come 20 times a second even when nothing moves. A repeat is held back, and sent just before the next change, so motion plays back the same.
 /// 14 Tile is one piece of the melon, sent round and round. Some digging only reaches friends this way, so a changed piece always goes at once.
 const STILL = 500, SAME = 180000;
@@ -80,7 +81,7 @@ web.on('upgrade', (q, sock, head) => {
   sock.on('error', () => {}); const u = new URL(q.url, 'http://x'), key = q.headers['sec-websocket-key'], go = { '/host': host, '/join': join, '/take': take }[u.pathname];
   if (!key || !go || all.size > 2000) return sock.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
-  const line = new Line(sock, head); if (u.pathname !== '/take' && u.searchParams.get('v') !== '1') return line.end('old');
+  const line = new Line(sock, head); if (u.pathname !== '/take' && !VERS.includes(u.searchParams.get('v'))) return line.end('old');
   go(line, u.searchParams, (q.headers['x-forwarded-for'] || sock.remoteAddress || '').split(',')[0].trim());
 });
 setInterval(() => { for (const l of all) if (Date.now() - l.seen > 60000) l.end(); else l.frame(9, Buffer.alloc(0)); }, 20000).unref(); setInterval(() => tries.clear(), 60000).unref();
