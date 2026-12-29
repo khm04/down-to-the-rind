@@ -52,9 +52,26 @@ function join(line, q, ip) {
   const token = id(12), w = { line, room: r }; r.guests.add(line); waiting.set(token, w); w.timer = setTimeout(() => { if (waiting.delete(token)) line.end('none'); }, 10000);
   line.on.close = () => { r.guests.delete(line); clearTimeout(w.timer); waiting.delete(token); }; r.line.say('guest ' + token);
 }
+/// Passes game messages on, minus repeats, because the free plan counts every byte sent. It knows these three from Net.cs (v=1):
+/// 3 State and 5 Foes come 20 times a second even when nothing moves. A repeat is held back, and sent just before the next change, so motion plays back the same.
+/// 14 Tile is one piece of the melon, sent round and round. Some digging only reaches friends this way, so a changed piece always goes at once.
+const STILL = 500, SAME = 180000;
+function trim(to) {
+  const last = new Map(), tiles = new Map(), pass = d => to.frame(2, d); return d => {
+    const now = Date.now(), k = d[0];
+    if (k === 14 && d.length === 1094) {
+      const i = d.readInt32LE(1), h = crypto.createHash('sha1').update(d).digest('base64'), o = tiles.get(i); if (i < 0 || i >= 600) return pass(d);
+      if (o && o.h === h && now - o.at < SAME) return; tiles.set(i, { h, at: now }); return pass(d);
+    }
+    const foes = k === 5 && d.length >= 6; if (!foes && !(k === 3 && d.length === 78)) return pass(d);
+    const id = foes ? -1 : d[1], from = foes ? 5 : 6, o = last.get(id), same = o && d.subarray(from).equals(o.d.subarray(from)); // from: after the time stamp
+    const still = foes || !(d.readFloatLE(30) || d.readFloatLE(34) || d.readFloatLE(38)); // a friend with speed is guessed ahead, so keep those coming
+    if (same && still && now - o.at < STILL) { o.held = d; return; } if (o && o.held && !same) pass(o.held); last.set(id, { d, at: now }); pass(d);
+  };
+}
 function take(line, q) {
   const w = waiting.get(q.get('t')); if (!w) return line.end('none'); waiting.delete(q.get('t')); clearTimeout(w.timer); const g = w.line;
-  g.on.msg = (d, t) => { if (!t) line.frame(2, d); }; line.on.msg = (d, t) => { if (!t) g.frame(2, d); };
+  const up = trim(line), down = trim(g); g.on.msg = (d, t) => { if (!t) up(d); }; line.on.msg = (d, t) => { if (!t) down(d); };
   g.on.close = () => { w.room.guests.delete(g); line.end(); }; line.on.close = () => g.end(); g.say('ok');
 }
 
