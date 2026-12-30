@@ -1,6 +1,6 @@
 # Down to the Rind
 
-You are a very small cleaner inside a very large watermelon: Dot, Pippa, Moss or Pom. Sweep it down to the rind, fight the eight seeds who live there, and keep the best move of each one you beat. Alone, or with up to three friends.
+You are a very small cleaner inside a very large watermelon: Dot, Pippa, Moss or Pom. Sweep it down to the rind, fight the giant seeds who live there, and keep the best move of each one you beat. Alone, or with up to three friends.
 
 **[Download for Windows](https://github.com/khm04/down-to-the-rind/releases/latest/download/Down-to-the-Rind-Windows.zip)**
 
@@ -16,14 +16,14 @@ Unzip the whole folder, then open `Down to the Rind.exe`. Windows may say it doe
 | Move, look | W A S D, mouse |
 | Sweep and hit | Left mouse |
 | Jump, dodge | Space, Left Shift |
-| Talk, shop, take a gift | E |
+| Shop, take an ability | E |
 | Look at the boss, melon map | Tab, M |
 
-Boss gifts show their own keys once you have them.
+Abilities show their own keys once you have them. Hit a sleeping boss 3 times to start its fight.
 
 ## Playing with friends
 
-The host picks "Fruit with friends" and gets a 5-letter room code. Friends type it and join. The first room of the day can take a minute while the server wakes up. On the same Wi-Fi, games show up by themselves. Everyone in a room needs the same version of the game.
+The host picks "Play with friends" and gets a 5-letter room code. Friends type it and join. The first room of the day can take a minute while the server wakes up. On the same Wi-Fi, games show up by themselves. Everyone in a room needs the same version of the game.
 
 ## What is in here
 

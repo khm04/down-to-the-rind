@@ -5,7 +5,7 @@
 //   /take?t=token                   the host's line to that friend
 // v is Net.Ver in the game. Every version in VERS works, but a room only takes friends with the host's version.
 const http = require('http'), crypto = require('crypto');
-const VERS = ['1', '2'], PORT = process.env.PORT || 8787, MAX = 4 << 20, QUEUE = 8 << 20, ROOMS = 300, GUESTS = 3, HOLD = +process.env.HOLD || 120000;
+const VERS = ['1', '2', '3'], PORT = process.env.PORT || 8787, MAX = 4 << 20, QUEUE = 8 << 20, ROOMS = 300, GUESTS = 3, HOLD = +process.env.HOLD || 120000;
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', rooms = new Map(), waiting = new Map(), tries = new Map();
 const id = n => crypto.randomBytes(n).toString('hex');
 function newCode() { let c; do { c = Array.from({ length: 5 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); } while (rooms.has(c)); return c; }
@@ -53,7 +53,7 @@ function join(line, q, ip) {
   const token = id(12), w = { line, room: r }; r.guests.add(line); waiting.set(token, w); w.timer = setTimeout(() => { if (waiting.delete(token)) line.end('none'); }, 10000);
   line.on.close = () => { r.guests.delete(line); clearTimeout(w.timer); waiting.delete(token); }; r.line.say('guest ' + token);
 }
-/// Passes game messages on, minus repeats, because the free plan counts every byte sent. It knows these three from Net.cs (the same in v=1 and v=2):
+/// Passes game messages on, minus repeats, because the free plan counts every byte sent. It knows these three from Net.cs (the same in v=1, 2 and 3):
 /// 3 State and 5 Foes come 20 times a second even when nothing moves. A repeat is held back, and sent just before the next change, so motion plays back the same.
 /// 14 Tile is one piece of the melon, sent round and round. Some digging only reaches friends this way, so a changed piece always goes at once.
 const STILL = 500, SAME = 180000;
