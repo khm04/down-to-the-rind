@@ -19,8 +19,9 @@ Unzip the whole folder, then open `Down to the Rind.exe`. Windows may say it doe
 | Parry a blue attack | V |
 | Shop, take an ability | E |
 | Look at the boss, melon map | Tab, M |
+| Hide or show the jobs | T |
 
-Abilities show their own keys once you have them. Hit a sleeping boss 3 times to start its fight. Each zone has a list at the top left: finish it to open the next zone. Closed zones are dark, so go back to the light when the countdown starts.
+You can change every key in the settings. Abilities show their own keys once you have them. Hit a sleeping boss 3 times to start its fight. Each zone has a list at the top left: finish it to open the next zone. Closed zones are dark, so go back to the light when the countdown starts. After the seventh boss, take the key to the Final Gate.
 
 ## Playing with friends
 
