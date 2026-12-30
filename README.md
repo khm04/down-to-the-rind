@@ -16,10 +16,11 @@ Unzip the whole folder, then open `Down to the Rind.exe`. Windows may say it doe
 | Move, look | W A S D, mouse |
 | Sweep and hit | Left mouse |
 | Jump, dodge | Space, Left Shift |
+| Parry a blue attack | V |
 | Shop, take an ability | E |
 | Look at the boss, melon map | Tab, M |
 
-Abilities show their own keys once you have them. Hit a sleeping boss 3 times to start its fight.
+Abilities show their own keys once you have them. Hit a sleeping boss 3 times to start its fight. Each zone has a list at the top left: finish it to open the next zone. Closed zones are dark, so go back to the light when the countdown starts.
 
 ## Playing with friends
 
