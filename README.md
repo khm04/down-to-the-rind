@@ -14,7 +14,7 @@ Unzip the whole folder, then open `Down to the Rind.exe`. Windows may say it doe
 | | |
 |---|---|
 | Move, look | W A S D, mouse |
-| Sweep and hit | Left mouse |
+| Sweep and hit | Left mouse, keep holding for a charged hit |
 | Jump, dodge | Space, Left Shift |
 | Parry a blue attack, defend | Tap V, hold V |
 | Emotes | Hold B |
