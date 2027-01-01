@@ -16,7 +16,8 @@ Unzip the whole folder, then open `Down to the Rind.exe`. Windows may say it doe
 | Move, look | W A S D, mouse |
 | Sweep and hit | Left mouse |
 | Jump, dodge | Space, Left Shift |
-| Parry a blue attack | V |
+| Parry a blue attack, defend | Tap V, hold V |
+| Emotes | Hold B |
 | Shop, take an ability | E |
 | Look at the boss, melon map | Tab, M |
 | Hide or show the jobs | T |
